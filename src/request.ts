@@ -43,7 +43,7 @@ export async function request(options: RequestOptions, prod: boolean): Promise<s
       {
         role: 'user',
         content: [
-          { type: 'image', image },
+          { type: 'file', data: image, mediaType: 'image' },
           { type: 'text', text: options.prompt },
         ],
       },
