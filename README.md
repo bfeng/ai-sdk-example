@@ -12,7 +12,9 @@ npm run build
 cp .env.example .env.local
 ```
 
-Set `AWS_BEARER_TOKEN_BEDROCK` in `.env.local` to your [Amazon Bedrock API key](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html). Set `AWS_REGION` and `BEDROCK_MODEL_ID` to a region and image-capable model or inference profile available to your AWS account.
+Set `AWS_BEARER_TOKEN_BEDROCK` in `.env.local` to your Bedrock API key. [Amazon Bedrock API keys](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html)
+
+`AWS_REGION` and `BEDROCK_MODEL_ID` are optional. The CLI reads their defaults from the shipped `.env.example`. Set either variable to use another region or image-capable model available to your AWS account.
 
 ## Send a request
 
@@ -20,9 +22,11 @@ Set `AWS_BEARER_TOKEN_BEDROCK` in `.env.local` to your [Amazon Bedrock API key](
 npm start --silent -- request --image ./photo.png --prompt "Describe this image."
 ```
 
-The command prints the model's text to standard output. Use `--model <id>` to override `BEDROCK_MODEL_ID` for a single request. The Converse API accepts PNG, JPEG, GIF, and WebP images, subject to the selected model's limits. [Bedrock image format reference](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ImageBlock.html)
+The command prints the model's text to standard output. Pass `--region <region>` or `--model <id>` to override the corresponding setting for one request. Each setting uses the CLI flag first, then the shell environment, then the selected env file, then `.env.example`.
 
-For production, create `.env.prod` from `.env.example` and fill in the production key, region, and model ID. Use `--prod` or set `NODE_ENV=production` to select that file. The CLI looks for the selected file in the current working directory. Existing shell variables take precedence over file values.
+The Converse API accepts PNG, JPEG, GIF, and WebP images, subject to the selected model's limits. [Bedrock image format reference](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ImageBlock.html)
+
+For production, create `.env.prod` from `.env.example` and fill in the production key. Use `--prod` or set `NODE_ENV=production` to select that file. The CLI looks for the selected file in the current working directory. Existing shell variables take precedence over file values.
 
 ```sh
 npm start --silent -- --prod request --image ./photo.png --prompt "Describe this image."

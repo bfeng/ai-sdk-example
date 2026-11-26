@@ -13,6 +13,7 @@ program
   .description('Send a local image and a prompt to an Amazon Bedrock model.')
   .requiredOption('-i, --image <path>', 'Path to the image file')
   .requiredOption('-p, --prompt <text>', 'Prompt to send with the image')
+  .option('-r, --region <region>', 'AWS region for the request')
   .option('-m, --model <id>', 'Bedrock model or inference profile ID')
   .action(async (options: RequestOptions, command: Command) => {
     const { prod } = command.optsWithGlobals<{ prod?: boolean }>();
