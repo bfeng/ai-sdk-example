@@ -4,14 +4,22 @@ import { parseEnv } from 'node:util';
 import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
 import { generateText } from 'ai';
 
-export interface RequestOptions {
-  image: string;
+export interface RequestSettings {
   prompt: string;
   region?: string;
   model?: string;
 }
 
+export interface RequestOptions extends RequestSettings {
+  image: string;
+}
+
 export async function request(options: RequestOptions, prod: boolean): Promise<string> {
+  const requestImage = await createImageRequester(options, prod);
+  return requestImage(options.image);
+}
+
+export async function createImageRequester(options: RequestSettings, prod: boolean) {
   if (!options.prompt.trim()) {
     throw new Error('The prompt must contain text.');
   }
@@ -33,22 +41,24 @@ export async function request(options: RequestOptions, prod: boolean): Promise<s
     throw new Error('Specify an AWS region and Bedrock model with flags or env settings.');
   }
 
-  const image = await readFile(options.image);
-  if (!image.length) throw new Error('The image file is empty.');
+  const languageModel = createAmazonBedrock({ apiKey, region })(model);
+  return async (imagePath: string): Promise<string> => {
+    const image = await readFile(imagePath);
+    if (!image.length) throw new Error('The image file is empty.');
 
-  const bedrock = createAmazonBedrock({ apiKey, region });
-  const { text } = await generateText({
-    model: bedrock(model),
-    messages: [
-      {
-        role: 'user',
-        content: [
-          { type: 'file', data: image, mediaType: 'image' },
-          { type: 'text', text: options.prompt },
-        ],
-      },
-    ],
-  });
+    const { text } = await generateText({
+      model: languageModel,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'file', data: image, mediaType: 'image' },
+            { type: 'text', text: options.prompt },
+          ],
+        },
+      ],
+    });
 
-  return text;
+    return text;
+  };
 }

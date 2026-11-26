@@ -33,3 +33,13 @@ npm start --silent -- --prod request --image ./photo.png --prompt "Describe this
 ```
 
 Run `npm start -- request --help` to see the command options. After building, you can run `npm link` to make the `bedrock-cli` command available directly.
+
+## Send a batch of requests
+
+```sh
+npm start --silent -- batch-request --folder ./photos --prompt "Describe this image."
+```
+
+The command sends one independent request per PNG, JPEG, GIF, or WebP file in the folder. It matches extensions case-insensitively, processes files in filename order, and skips subfolders and other file types. `--region`, `--model`, and `--prod` work the same way as for `request`.
+
+Standard output contains one JSON object per line, with the filename under `image` and the model response under `text`. If a request fails, its line contains `error` in place of `text`. The command processes the remaining files and exits with status `1` if any file failed. A folder with no eligible images also exits with status `1`.

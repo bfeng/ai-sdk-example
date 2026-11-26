@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
+import { batchRequest, type BatchRequestOptions } from './batch-request.js';
 import { request, type RequestOptions } from './request.js';
 
 const program = new Command()
@@ -19,6 +20,21 @@ program
     const { prod } = command.optsWithGlobals<{ prod?: boolean }>();
     const text = await request(options, prod || process.env.NODE_ENV === 'production');
     process.stdout.write(`${text}\n`);
+  });
+
+program
+  .command('batch-request')
+  .description('Send the same prompt to Amazon Bedrock for each image in a folder.')
+  .requiredOption('-f, --folder <path>', 'Folder containing image files')
+  .requiredOption('-p, --prompt <text>', 'Prompt to send with each image')
+  .option('-r, --region <region>', 'AWS region for the requests')
+  .option('-m, --model <id>', 'Bedrock model or inference profile ID')
+  .action(async (options: BatchRequestOptions, command: Command) => {
+    const { prod } = command.optsWithGlobals<{ prod?: boolean }>();
+    for await (const result of batchRequest(options, prod || process.env.NODE_ENV === 'production')) {
+      process.stdout.write(`${JSON.stringify(result)}\n`);
+      if ('error' in result) process.exitCode = 1;
+    }
   });
 
 try {
