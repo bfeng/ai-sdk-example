@@ -5,7 +5,8 @@ import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
 import { generateText } from 'ai';
 
 export interface RequestSettings {
-  prompt: string;
+  prompt?: string;
+  promptFile?: string;
   region?: string;
   model?: string;
 }
@@ -20,7 +21,13 @@ export async function request(options: RequestOptions, prod: boolean): Promise<s
 }
 
 export async function createImageRequester(options: RequestSettings, prod: boolean) {
-  if (!options.prompt.trim()) {
+  const prompt = options.promptFile === undefined
+    ? options.prompt
+    : await readFile(options.promptFile, 'utf8');
+  if (prompt === undefined) {
+    throw new Error('Pass --prompt <text> or --prompt-file <path>.');
+  }
+  if (!prompt.trim()) {
     throw new Error('The prompt must contain text.');
   }
 
@@ -53,7 +60,7 @@ export async function createImageRequester(options: RequestSettings, prod: boole
           role: 'user',
           content: [
             { type: 'file', data: image, mediaType: 'image' },
-            { type: 'text', text: options.prompt },
+            { type: 'text', text: prompt },
           ],
         },
       ],

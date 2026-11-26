@@ -13,7 +13,8 @@ program
   .command('request')
   .description('Send a local image and a prompt to an Amazon Bedrock model.')
   .requiredOption('-i, --image <path>', 'Path to the image file')
-  .requiredOption('-p, --prompt <text>', 'Prompt to send with the image')
+  .option('-p, --prompt <text>', 'Prompt to send with the image')
+  .option('--prompt-file <path>', 'Read the prompt from a UTF-8 file (overrides --prompt)')
   .option('-r, --region <region>', 'AWS region for the request')
   .option('-m, --model <id>', 'Bedrock model or inference profile ID')
   .action(async (options: RequestOptions, command: Command) => {
@@ -26,7 +27,8 @@ program
   .command('batch-request')
   .description('Send the same prompt to Amazon Bedrock for each image in a folder.')
   .requiredOption('-f, --folder <path>', 'Folder containing image files')
-  .requiredOption('-p, --prompt <text>', 'Prompt to send with each image')
+  .option('-p, --prompt <text>', 'Prompt to send with each image')
+  .option('--prompt-file <path>', 'Read the prompt from a UTF-8 file (overrides --prompt)')
   .option('-r, --region <region>', 'AWS region for the requests')
   .option('-m, --model <id>', 'Bedrock model or inference profile ID')
   .action(async (options: BatchRequestOptions, command: Command) => {
