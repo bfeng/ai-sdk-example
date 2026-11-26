@@ -1,0 +1,31 @@
+{
+  "name": "ai-sdk-one-shot-example",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Send an image and a prompt to Amazon Bedrock from the command line.",
+  "type": "module",
+  "bin": {
+    "bedrock-cli": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/cli.js",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@ai-sdk/amazon-bedrock": "^5.0.149",
+    "ai": "^7.0.183",
+    "commander": "^14.0.3"
+  },
+  "devDependencies": {
+    "@types/json-schema": "^7.0.15",
+    "@types/node": "^22.20.7",
+    "typescript": "~5.9.3"
+  }
+}
