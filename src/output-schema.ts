@@ -17,15 +17,18 @@ export const fetchStructuredOutput: typeof fetch = async (input, init) => {
   const content = message?.content;
   if (body?.stopReason !== 'tool_use' || !message || !Array.isArray(content)) return response;
 
-  // The Bedrock adapter turns the JSON tool input into text. Drop the separate
-  // text blocks first so the SDK parses and validates only the tool result.
   const tools = content.filter(part => part?.toolUse != null);
-  const withoutText = content.filter(part => typeof part?.text !== 'string');
-  if (tools.length !== 1 || tools[0].toolUse?.name !== 'json' || withoutText.length === content.length) {
-    return response;
-  }
+  const finalTool = tools.at(-1);
+  if (!finalTool || tools.some(part => part.toolUse?.name !== 'json')) return response;
 
-  message.content = withoutText;
+  // The adapter concatenates text and JSON tool inputs. Keep the final tool
+  // result as the single object the SDK will parse and validate.
+  const normalizedContent = content.filter(part =>
+    part === finalTool || (part?.toolUse == null && typeof part?.text !== 'string'),
+  );
+  if (normalizedContent.length === content.length) return response;
+
+  message.content = normalizedContent;
   const headers = new Headers(response.headers);
   headers.delete('content-encoding');
   headers.delete('content-length');
