@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
-import { batchRequest, type BatchRequestOptions } from './batch-request.js';
+import { batchRequest, DEFAULT_BATCH_CONCURRENCY, type BatchRequestOptions } from './batch-request.js';
 import { request, type RequestOptions } from './request.js';
 
 const program = new Command()
@@ -35,6 +35,7 @@ program
   .command('batch-request')
   .description('Send the same prompt to Amazon Bedrock for each image in a folder.')
   .requiredOption('-f, --folder <path>', 'Folder containing image files')
+  .option('--concurrency <count>', `Maximum simultaneous image requests (default: ${DEFAULT_BATCH_CONCURRENCY}, configurable via DEFAULT_BATCH_CONCURRENCY)`)
   .option('-p, --prompt <text>', 'Prompt to send with each image')
   .option('--prompt-file <path>', 'Read the prompt from a UTF-8 file (overrides --prompt)')
   .option('--output-schema <path>', 'Return JSON validated against a Draft 7 schema file')

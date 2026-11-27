@@ -40,9 +40,11 @@ Run `npm start -- request --help` to see the command options. After building, yo
 npm start --silent -- batch-request --folder ./photos --prompt "Describe this image."
 ```
 
-The command sends one independent request per PNG, JPEG, GIF, or WebP file in the folder. It matches extensions case-insensitively, processes files in filename order, and skips subfolders and other file types. `--region`, `--model`, and `--prod` work the same way as for `request`.
+The command sends one independent request per PNG, JPEG, GIF, or WebP file in the folder. It matches extensions case-insensitively and skips subfolders and other file types. Use `--concurrency <count>` to change the limit for one run. `--region`, `--model`, and `--prod` work the same way as for `request`.
 
-Standard output contains one JSON object per line, with the filename under `image` and the model response under `text`. If a request fails, its line contains `error` in place of `text`. The command processes the remaining files and exits with status `1` if any file failed. A folder with no eligible images also exits with status `1`.
+Set `DEFAULT_BATCH_CONCURRENCY` to a positive safe integer to change the default. The CLI uses `--concurrency` first, then looks for `DEFAULT_BATCH_CONCURRENCY` in the shell environment, the selected `.env.local` or `.env.prod`, and `.env` in the current directory. If the environment setting is missing or invalid, requests run one at a time.
+
+Standard output contains one JSON object per line in filename order, with the filename under `image` and the model response under `text`. If a request fails, its line contains `error` in place of `text`. The command processes the remaining files and exits with status `1` if any file failed. A folder with no eligible images also exits with status `1`.
 
 ## Read the prompt from a file
 
