@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { loadEnvFile } from 'node:process';
 import { parseEnv } from 'node:util';
 import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
-import { generateText } from 'ai';
+import { generateText, NoObjectGeneratedError } from 'ai';
 import { loadOutputSchema, type StructuredResponse } from './output-schema.js';
 
 export interface RequestSettings {
@@ -56,20 +56,35 @@ export async function createImageRequester(options: RequestSettings, prod: boole
     const image = await readFile(imagePath);
     if (!image.length) throw new Error('The image file is empty.');
 
-    const result = await generateText({
+    const generate = (instruction: string, maxOutputTokens?: number) => generateText({
       model: languageModel,
       output,
+      maxOutputTokens,
       messages: [
         {
           role: 'user',
           content: [
             { type: 'file', data: image, mediaType: 'image' },
-            { type: 'text', text: prompt },
+            { type: 'text', text: instruction },
           ],
         },
       ],
     });
 
-    return output ? result.output : result.text;
+    try {
+      const result = await generate(prompt);
+      return output ? result.output : result.text;
+    } catch (error) {
+      if (!output || !NoObjectGeneratedError.isInstance(error)) throw error;
+
+      const maxOutputTokens = error.finishReason === 'length'
+        ? Math.max(4096, (error.usage?.outputTokens ?? 0) * 2)
+        : undefined;
+      const retry = await generate(
+        `${prompt}\n\nReturn one complete JSON object matching the output schema, with no surrounding text.`,
+        maxOutputTokens,
+      );
+      return retry.output;
+    }
   };
 }

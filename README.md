@@ -57,7 +57,7 @@ Both commands require `--prompt` or `--prompt-file`. When both are supplied, the
 
 Pass `--output-schema <path>` to either command. Use a local JSON Schema Draft 7 file with `"type": "object"` at the root and keywords supported by your Bedrock model. The CLI reads and compiles the schema before sending any model requests and validates each response against it.
 
-`request` prints the validated JSON object. `batch-request` prints one JSON object per line with `image` and `output` fields. On failure, the batch retains the `image` and `error` format, continues processing, and exits with status `1`.
+The CLI retries invalid structured model output once. `request` prints the validated JSON object on success or a JSON object with an `error` field on failure. `batch-request` prints one JSON object per image with `image` and `output` fields on success or `image` and `error` fields on failure, and continues processing. Both commands exit with status `1` if a request fails.
 
 The defect-detection example returns a `boxes` array with integer corner coordinates from `0` to `1000`, relative to the full image and measured from the top-left corner. An empty array represents no visible defects. The schema checks coordinate bounds. Use downstream checks for corner ordering and localization accuracy.
 

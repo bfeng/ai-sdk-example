@@ -20,8 +20,15 @@ program
   .option('-m, --model <id>', 'Bedrock model or inference profile ID')
   .action(async (options: RequestOptions, command: Command) => {
     const { prod } = command.optsWithGlobals<{ prod?: boolean }>();
-    const result = await request(options, prod || process.env.NODE_ENV === 'production');
-    process.stdout.write(`${typeof result === 'string' ? result : JSON.stringify(result)}\n`);
+    try {
+      const result = await request(options, prod || process.env.NODE_ENV === 'production');
+      process.stdout.write(`${typeof result === 'string' ? result : JSON.stringify(result)}\n`);
+    } catch (error) {
+      if (options.outputSchema === undefined) throw error;
+      const message = error instanceof Error ? error.message : String(error);
+      process.stdout.write(`${JSON.stringify({ error: message })}\n`);
+      process.exitCode = 1;
+    }
   });
 
 program
