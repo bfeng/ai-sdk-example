@@ -67,3 +67,18 @@ The defect-detection example returns a `boxes` array with integer corner coordin
 npm start --silent -- request --image ./photo.png \
   --prompt-file ./examples/detect-defects.txt --output-schema ./examples/defects.schema.json
 ```
+
+## Save annotated images
+
+Add `--post-processor draw-boxes` to `request` or `batch-request` to draw red rectangles after each successful model response.
+
+```sh
+npm start --silent -- batch-request --folder ./photos \
+  --prompt-file ./examples/detect-defects.txt \
+  --output-schema ./examples/defects.schema.json \
+  --post-processor draw-boxes
+```
+
+The processor accepts a structured response or plain JSON text with a `boxes` array. It draws boxes in the displayed orientation of the image and annotates the first frame for animated images. An empty array saves a byte-for-byte copy.
+
+Both commands send the source image and prompt to Bedrock. The post-processor draws and saves the copies locally in a new `Output/run-<id>/` directory, using the original filenames. Saved paths go to stderr so stdout retains the model response format. A post-processing failure is reported as an image error, and a batch continues processing the other images.

@@ -9,6 +9,10 @@ const program = new Command()
   .option('--prod', 'Load .env.prod instead of .env.local')
   .showHelpAfterError();
 
+function reportArtifact(path: string) {
+  console.error(`Saved ${JSON.stringify(path)}`);
+}
+
 program
   .command('request')
   .description('Send a local image and a prompt to an Amazon Bedrock model.')
@@ -16,12 +20,13 @@ program
   .option('-p, --prompt <text>', 'Prompt to send with the image')
   .option('--prompt-file <path>', 'Read the prompt from a UTF-8 file (overrides --prompt)')
   .option('--output-schema <path>', 'Return JSON validated against a Draft 7 schema file')
+  .option('--post-processor <name>', 'Process the response and image after a request (draw-boxes)')
   .option('-r, --region <region>', 'AWS region for the request')
   .option('-m, --model <id>', 'Bedrock model or inference profile ID')
   .action(async (options: RequestOptions, command: Command) => {
     const { prod } = command.optsWithGlobals<{ prod?: boolean }>();
     try {
-      const result = await request(options, prod || process.env.NODE_ENV === 'production');
+      const result = await request(options, prod || process.env.NODE_ENV === 'production', reportArtifact);
       process.stdout.write(`${typeof result === 'string' ? result : JSON.stringify(result)}\n`);
     } catch (error) {
       if (options.outputSchema === undefined) throw error;
@@ -39,11 +44,12 @@ program
   .option('-p, --prompt <text>', 'Prompt to send with each image')
   .option('--prompt-file <path>', 'Read the prompt from a UTF-8 file (overrides --prompt)')
   .option('--output-schema <path>', 'Return JSON validated against a Draft 7 schema file')
+  .option('--post-processor <name>', 'Process the response and image after each request (draw-boxes)')
   .option('-r, --region <region>', 'AWS region for the requests')
   .option('-m, --model <id>', 'Bedrock model or inference profile ID')
   .action(async (options: BatchRequestOptions, command: Command) => {
     const { prod } = command.optsWithGlobals<{ prod?: boolean }>();
-    for await (const result of batchRequest(options, prod || process.env.NODE_ENV === 'production')) {
+    for await (const result of batchRequest(options, prod || process.env.NODE_ENV === 'production', reportArtifact)) {
       process.stdout.write(`${JSON.stringify(result)}\n`);
       if ('error' in result) process.exitCode = 1;
     }

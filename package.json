@@ -24,7 +24,8 @@
     "@ai-sdk/amazon-bedrock": "^5.0.149",
     "ai": "^7.0.183",
     "ajv": "^8.20.0",
-    "commander": "^14.0.3"
+    "commander": "^14.0.3",
+    "sharp": "^0.35.5"
   },
   "devDependencies": {
     "@types/json-schema": "^7.0.15",

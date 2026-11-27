@@ -35,7 +35,11 @@ async function loadBatchConcurrency(): Promise<number> {
   return parseBatchConcurrency(value) ?? DEFAULT_BATCH_CONCURRENCY;
 }
 
-export async function* batchRequest(options: BatchRequestOptions, prod: boolean): AsyncGenerator<BatchResult> {
+export async function* batchRequest(
+  options: BatchRequestOptions,
+  prod: boolean,
+  onArtifact?: (path: string) => void,
+): AsyncGenerator<BatchResult> {
   const concurrencyOverride = parseBatchConcurrency(options.concurrency);
   if (options.concurrency !== undefined && concurrencyOverride === undefined) {
     throw new Error('--concurrency must be a positive safe integer.');
@@ -50,7 +54,7 @@ export async function* batchRequest(options: BatchRequestOptions, prod: boolean)
     throw new Error(`No PNG, JPEG, GIF, or WebP files found in ${options.folder}.`);
   }
 
-  const requestImage = await createImageRequester(options, prod);
+  const requestImage = await createImageRequester(options, prod, onArtifact);
   const concurrency = concurrencyOverride ?? await loadBatchConcurrency();
   const completed = new Map<number, BatchResult>();
   let resultReady = Promise.withResolvers<void>();

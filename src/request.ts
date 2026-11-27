@@ -4,11 +4,13 @@ import { parseEnv } from 'node:util';
 import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
 import { generateText, NoObjectGeneratedError } from 'ai';
 import { loadOutputSchema, type StructuredResponse } from './output-schema.js';
+import { preparePostProcessor } from './post-processor.js';
 
 export interface RequestSettings {
   prompt?: string;
   promptFile?: string;
   outputSchema?: string;
+  postProcessor?: string;
   region?: string;
   model?: string;
 }
@@ -17,12 +19,20 @@ export interface RequestOptions extends RequestSettings {
   image: string;
 }
 
-export async function request(options: RequestOptions, prod: boolean): Promise<string | StructuredResponse> {
-  const requestImage = await createImageRequester(options, prod);
+export async function request(
+  options: RequestOptions,
+  prod: boolean,
+  onArtifact?: (path: string) => void,
+): Promise<string | StructuredResponse> {
+  const requestImage = await createImageRequester(options, prod, onArtifact);
   return requestImage(options.image);
 }
 
-export async function createImageRequester(options: RequestSettings, prod: boolean) {
+export async function createImageRequester(
+  options: RequestSettings,
+  prod: boolean,
+  onArtifact?: (path: string) => void,
+) {
   const prompt = options.promptFile === undefined
     ? options.prompt
     : await readFile(options.promptFile, 'utf8');
@@ -52,6 +62,9 @@ export async function createImageRequester(options: RequestSettings, prod: boole
   }
 
   const languageModel = createAmazonBedrock({ apiKey, region })(model);
+  const postProcess = options.postProcessor === undefined
+    ? undefined
+    : await preparePostProcessor(options.postProcessor);
   return async (imagePath: string): Promise<string | StructuredResponse> => {
     const image = await readFile(imagePath);
     if (!image.length) throw new Error('The image file is empty.');
@@ -71,9 +84,10 @@ export async function createImageRequester(options: RequestSettings, prod: boole
       ],
     });
 
+    let response: string | StructuredResponse;
     try {
       const result = await generate(prompt);
-      return output ? result.output : result.text;
+      response = output ? result.output : result.text;
     } catch (error) {
       if (!output || !NoObjectGeneratedError.isInstance(error)) throw error;
 
@@ -84,7 +98,13 @@ export async function createImageRequester(options: RequestSettings, prod: boole
         `${prompt}\n\nReturn one complete JSON object matching the output schema, with no surrounding text.`,
         maxOutputTokens,
       );
-      return retry.output;
+      response = retry.output;
     }
+
+    if (postProcess) {
+      const path = await postProcess(imagePath, image, response);
+      onArtifact?.(path);
+    }
+    return response;
   };
 }
