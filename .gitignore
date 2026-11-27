@@ -4,4 +4,7 @@ dist/
 .env.*
 !.env.example
 /prompts/
+.DS_Store
 /Test/
+/Target/
+/Output/
