@@ -3,7 +3,7 @@ import { loadEnvFile } from 'node:process';
 import { parseEnv } from 'node:util';
 import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
 import { generateText, NoObjectGeneratedError } from 'ai';
-import { loadOutputSchema, type StructuredResponse } from './output-schema.js';
+import { fetchStructuredOutput, loadOutputSchema, type StructuredResponse } from './output-schema.js';
 import { preparePostProcessor } from './post-processor.js';
 
 export interface RequestSettings {
@@ -61,7 +61,11 @@ export async function createImageRequester(
     throw new Error('Specify an AWS region and Bedrock model with flags or env settings.');
   }
 
-  const languageModel = createAmazonBedrock({ apiKey, region })(model);
+  const languageModel = createAmazonBedrock({
+    apiKey,
+    region,
+    fetch: output ? fetchStructuredOutput : undefined,
+  })(model);
   const postProcess = options.postProcessor === undefined
     ? undefined
     : await preparePostProcessor(options.postProcessor);

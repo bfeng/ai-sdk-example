@@ -5,6 +5,34 @@ import type { JSONSchema7 } from 'json-schema';
 
 export type StructuredResponse = Record<string, unknown>;
 
+export const fetchStructuredOutput: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  if (!response.ok) return response;
+
+  const body = await response.clone().json().catch(() => undefined) as {
+    stopReason?: string;
+    output?: { message?: { content?: { text?: unknown; toolUse?: { name?: string } }[] } };
+  } | undefined;
+  const message = body?.output?.message;
+  const content = message?.content;
+  if (body?.stopReason !== 'tool_use' || !message || !Array.isArray(content)) return response;
+
+  // The Bedrock adapter turns the JSON tool input into text. Drop the separate
+  // text blocks first so the SDK parses and validates only the tool result.
+  const tools = content.filter(part => part?.toolUse != null);
+  const withoutText = content.filter(part => typeof part?.text !== 'string');
+  if (tools.length !== 1 || tools[0].toolUse?.name !== 'json' || withoutText.length === content.length) {
+    return response;
+  }
+
+  message.content = withoutText;
+  const headers = new Headers(response.headers);
+  headers.delete('content-encoding');
+  headers.delete('content-length');
+  await response.body?.cancel();
+  return Response.json(body, { status: response.status, statusText: response.statusText, headers });
+};
+
 export async function loadOutputSchema(path: string) {
   try {
     const schema: unknown = JSON.parse(await readFile(path, 'utf8'));
