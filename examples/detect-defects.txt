@@ -1,0 +1,5 @@
+Find visible defects on the object in the input image. Return one tight box around each defect.
+
+Use integer coordinates from 0 to 1000 relative to the full image width and height. The origin is the top-left corner, x increases to the right, and y increases downward. Each box must have xMin < xMax and yMin < yMax.
+
+Return an empty boxes array if no defects are visible.

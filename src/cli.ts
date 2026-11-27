@@ -15,12 +15,13 @@ program
   .requiredOption('-i, --image <path>', 'Path to the image file')
   .option('-p, --prompt <text>', 'Prompt to send with the image')
   .option('--prompt-file <path>', 'Read the prompt from a UTF-8 file (overrides --prompt)')
+  .option('--output-schema <path>', 'Return JSON validated against a Draft 7 schema file')
   .option('-r, --region <region>', 'AWS region for the request')
   .option('-m, --model <id>', 'Bedrock model or inference profile ID')
   .action(async (options: RequestOptions, command: Command) => {
     const { prod } = command.optsWithGlobals<{ prod?: boolean }>();
-    const text = await request(options, prod || process.env.NODE_ENV === 'production');
-    process.stdout.write(`${text}\n`);
+    const result = await request(options, prod || process.env.NODE_ENV === 'production');
+    process.stdout.write(`${typeof result === 'string' ? result : JSON.stringify(result)}\n`);
   });
 
 program
@@ -29,6 +30,7 @@ program
   .requiredOption('-f, --folder <path>', 'Folder containing image files')
   .option('-p, --prompt <text>', 'Prompt to send with each image')
   .option('--prompt-file <path>', 'Read the prompt from a UTF-8 file (overrides --prompt)')
+  .option('--output-schema <path>', 'Return JSON validated against a Draft 7 schema file')
   .option('-r, --region <region>', 'AWS region for the requests')
   .option('-m, --model <id>', 'Bedrock model or inference profile ID')
   .action(async (options: BatchRequestOptions, command: Command) => {

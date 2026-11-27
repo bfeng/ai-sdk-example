@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "boxes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "xMin": { "type": "integer", "minimum": 0, "maximum": 1000 },
+          "yMin": { "type": "integer", "minimum": 0, "maximum": 1000 },
+          "xMax": { "type": "integer", "minimum": 0, "maximum": 1000 },
+          "yMax": { "type": "integer", "minimum": 0, "maximum": 1000 }
+        },
+        "required": ["xMin", "yMin", "xMax", "yMax"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["boxes"],
+  "additionalProperties": false
+}

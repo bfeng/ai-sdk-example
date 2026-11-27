@@ -3,10 +3,12 @@ import { loadEnvFile } from 'node:process';
 import { parseEnv } from 'node:util';
 import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
 import { generateText } from 'ai';
+import { loadOutputSchema, type StructuredResponse } from './output-schema.js';
 
 export interface RequestSettings {
   prompt?: string;
   promptFile?: string;
+  outputSchema?: string;
   region?: string;
   model?: string;
 }
@@ -15,7 +17,7 @@ export interface RequestOptions extends RequestSettings {
   image: string;
 }
 
-export async function request(options: RequestOptions, prod: boolean): Promise<string> {
+export async function request(options: RequestOptions, prod: boolean): Promise<string | StructuredResponse> {
   const requestImage = await createImageRequester(options, prod);
   return requestImage(options.image);
 }
@@ -31,6 +33,7 @@ export async function createImageRequester(options: RequestSettings, prod: boole
     throw new Error('The prompt must contain text.');
   }
 
+  const output = options.outputSchema === undefined ? undefined : await loadOutputSchema(options.outputSchema);
   const envFile = prod ? '.env.prod' : '.env.local';
   try {
     loadEnvFile(envFile);
@@ -49,12 +52,13 @@ export async function createImageRequester(options: RequestSettings, prod: boole
   }
 
   const languageModel = createAmazonBedrock({ apiKey, region })(model);
-  return async (imagePath: string): Promise<string> => {
+  return async (imagePath: string): Promise<string | StructuredResponse> => {
     const image = await readFile(imagePath);
     if (!image.length) throw new Error('The image file is empty.');
 
-    const { text } = await generateText({
+    const result = await generateText({
       model: languageModel,
+      output,
       messages: [
         {
           role: 'user',
@@ -66,6 +70,6 @@ export async function createImageRequester(options: RequestSettings, prod: boole
       ],
     });
 
-    return text;
+    return output ? result.output : result.text;
   };
 }
